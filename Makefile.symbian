@@ -3,8 +3,8 @@
 #   EPOCROOT=... TC=... make -f Makefile.symbian -j4
 #
 # Overridable environment variables:
-#   EPOCROOT  - Symbian^3 SDK root (default: ~/symbian-godot/symbian-sdks/symbian3)
-#   TC        - directory with arm-none-symbianelf-gcc/g++ (default: ~/symbian-godot/gcc-builds/gcc-12.1.0/bin)
+#   EPOCROOT  - Symbian^3 SDK root (default: ~/symbian-sdk)
+#   TC        - directory with arm-none-symbianelf-gcc/g++ (default: ~/symbian-gcc/bin)
 
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 LOVE := $(ROOT)
@@ -19,12 +19,12 @@ THEORA_DIR := $(THIRDPARTY)/libtheora
 FREETYPE_DIR := $(THIRDPARTY)/freetype
 PLATFORM_DIR := $(ROOT)/platform/symbian
 
-TC ?= $(HOME)/symbian-godot/gcc-builds/gcc-12.1.0/bin
+TC ?= $(HOME)/symbian-gcc/bin
 CXX := $(TC)/arm-none-symbianelf-g++
 CC := $(TC)/arm-none-symbianelf-gcc
 AR := $(TC)/arm-none-symbianelf-ar
 NM := $(TC)/arm-none-symbianelf-nm
-EPOCROOT ?= $(HOME)/symbian-godot/symbian-sdks/symbian3
+EPOCROOT ?= $(HOME)/symbian-sdk
 SHIMS := $(PLATFORM_DIR)/shims
 OBJ := $(ROOT)/build/obj
 BIN := $(ROOT)/build/bin

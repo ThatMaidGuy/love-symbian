@@ -17,10 +17,10 @@ set -e
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 
-EPOCROOT="${EPOCROOT:-$HOME/symbian-godot/symbian-sdks/symbian3}"
-TC="${TC:-$HOME/symbian-godot/gcc-builds/gcc-12.1.0/bin}"
-GNU_TOOLS="${GNU_TOOLS:-$HOME/symbian-godot/arm-gcce-4.6.3/bin}"
-KEYS="${KEYS:-$HOME/symbian-godot/symbian-keys}"
+EPOCROOT="${EPOCROOT:-$HOME/symbian-sdk}"
+TC="${TC:-$HOME/symbian-gcc/bin}"
+GNU_TOOLS="${GNU_TOOLS:-$HOME/symbian-tools/bin}"
+KEYS="${KEYS:-$HOME/.symbian-keys}"
 CERT="${CERT:-$KEYS/testcert.cer}"
 KEY="${KEY:-$KEYS/testkey.key}"
 OUT="${OUT:-$ROOT/build/output}"

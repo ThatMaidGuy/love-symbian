@@ -19,7 +19,7 @@ playback and audio effects.
 | --- | --- |
 | `love.audio` / `love.sound` | WAV (Wuff), OGG Vorbis, FLAC (dr_flac), MP3 (dr_mp3 via an mpg123-compatible shim), tracker music via libmodplug (MOD/S3M/XM/IT and ~25 more formats). Static, stream and queueable sources; gain, pitch, looping, seek/tell, basic 3D attenuation. |
 | Audio effects (EFX) | `love.audio.setEffect/getEffect`, `Source:setEffect`, `Source:setFilter` with reverb, chorus, distortion, echo, flanger, ring modulator, compressor, equalizer and lowpass/highpass/bandpass filters, implemented in the software mixer. |
-| Microphone capture | Implemented on top of `CMdaAudioInputStream` (`getRecordingDevices`, `RecordingDevice:start/stop/getData`). Included in the demo self-test; hardware verification was still pending when development paused. |
+| Microphone capture | Implemented on top of `CMdaAudioInputStream` (`getRecordingDevices`, `RecordingDevice:start/stop/getData`). Included in the demo self-test; hardware verification was still pending. |
 | `love.physics` | Full Box2D. |
 | `love.thread` | Real pthreads, mutexes, condition variables, Channels and Lua threads. |
 | `love.graphics` | GLES2 renderer, canvases/FBOs, shaders (validated by the driver instead of glslang), FreeType fonts, screenshots. |
@@ -110,15 +110,15 @@ they are compiled from the vendored sources in `thirdparty/`.
 
 ### Environment variables
 
-All paths have defaults matching the reference `~/symbian-godot` setup and can
-be overridden:
+All paths can be overridden; the defaults are generic directories under
+`$HOME`:
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `EPOCROOT` | `~/symbian-godot/symbian-sdks/symbian3` | Symbian^3 SDK root (`epoc32/` lives here) |
-| `TC` | `~/symbian-godot/gcc-builds/gcc-12.1.0/bin` | Directory with `arm-none-symbianelf-gcc/g++` |
-| `GNU_TOOLS` | `~/symbian-godot/arm-gcce-4.6.3/bin` | Directory with `elf2e32`, `rcomp`, `mifconv`, `makesis`, `signsis` |
-| `KEYS` | `~/symbian-godot/symbian-keys` | Default directory for `testcert.cer` and `testkey.key` |
+| `EPOCROOT` | `~/symbian-sdk` | Symbian^3 SDK root (`epoc32/` lives here) |
+| `TC` | `~/symbian-gcc/bin` | Directory with `arm-none-symbianelf-gcc/g++` |
+| `GNU_TOOLS` | `~/symbian-tools/bin` | Directory with `elf2e32`, `rcomp`, `mifconv`, `makesis`, `signsis` |
+| `KEYS` | `~/.symbian-keys` | Default directory for `testcert.cer` and `testkey.key` |
 | `CERT` | `$KEYS/testcert.cer` | Signing certificate |
 | `KEY` | `$KEYS/testkey.key` | Signing private key |
 | `OUT` | `build/output` | Where the final `.sisx`/`.sis` are copied |
@@ -128,13 +128,13 @@ be overridden:
 ### Signing key
 
 The certificate and key are not committed.  Either generate a fresh self-signed
-pair, for example with the SDK's `makekeys`:
+pair, for example with `makekeys` from `GNU_TOOLS`:
 
 ```bash
-mkdir -p ~/symbian-godot/symbian-keys
-~/symbian-godot/arm-gcce-4.6.3/bin/makekeys -cert -len 1024 -expdays 3650 \
-    ~/symbian-godot/symbian-keys/testkey.key \
-    ~/symbian-godot/symbian-keys/testcert.cer
+mkdir -p ~/.symbian-keys
+makekeys -cert -len 1024 -expdays 3650 \
+    ~/.symbian-keys/testkey.key \
+    ~/.symbian-keys/testcert.cer
 ```
 
 or point `CERT`/`KEY` at an existing self-signed key pair that `signsis`

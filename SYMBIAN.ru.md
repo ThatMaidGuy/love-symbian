@@ -19,7 +19,7 @@ OpenGL ES 2.0): демо и Lua-самотест проходят с зелён�
 | --- | --- |
 | `love.audio` / `love.sound` | WAV (Wuff), OGG Vorbis, FLAC (dr_flac), MP3 (dr_mp3 через mpg123-совместимый слой), трекерная музыка через libmodplug (MOD/S3M/XM/IT и ещё ~25 форматов). Static/stream/queueable источники; громкость, pitch, циклы, seek/tell, базовая 3D-аттенюация. |
 | Аудио-эффекты (EFX) | `love.audio.setEffect/getEffect`, `Source:setEffect`, `Source:setFilter`: reverb, chorus, distortion, echo, flanger, ring modulator, compressor, equalizer и фильтры lowpass/highpass/bandpass, реализованные в программном микшере. |
-| Захват микрофона | Реализован поверх `CMdaAudioInputStream` (`getRecordingDevices`, `RecordingDevice:start/stop/getData`). Добавлен в самотест демо; проверка на устройстве ещё не проводилась (разработка остановлена раньше). |
+| Захват микрофона | Реализован поверх `CMdaAudioInputStream` (`getRecordingDevices`, `RecordingDevice:start/stop/getData`). Добавлен в самотест демо; проверка на устройстве ещё не проводилась. |
 | `love.physics` | Полноценный Box2D. |
 | `love.thread` | Настоящие pthread, мьютексы, condition variables, каналы и Lua-потоки. |
 | `love.graphics` | GLES2-рендерер, canvas/FBO, шейдеры (проверяются драйвером вместо glslang), шрифты FreeType, скриншоты. |
@@ -107,15 +107,15 @@ build-symbian-linux.sh      Полный цикл: сборка, ресурсы,
 
 ### Переменные окружения
 
-Значения по умолчанию соответствуют эталонному окружению `~/symbian-godot` и
-переопределяются:
+Все пути можно переопределить; значения по умолчанию — типовые каталоги в
+`$HOME`:
 
 | Переменная | По умолчанию | Назначение |
 | --- | --- | --- |
-| `EPOCROOT` | `~/symbian-godot/symbian-sdks/symbian3` | Корень Symbian^3 SDK (`epoc32/`) |
-| `TC` | `~/symbian-godot/gcc-builds/gcc-12.1.0/bin` | Каталог с `arm-none-symbianelf-gcc/g++` |
-| `GNU_TOOLS` | `~/symbian-godot/arm-gcce-4.6.3/bin` | Каталог с `elf2e32`, `rcomp`, `mifconv`, `makesis`, `signsis` |
-| `KEYS` | `~/symbian-godot/symbian-keys` | Каталог с `testcert.cer` и `testkey.key` |
+| `EPOCROOT` | `~/symbian-sdk` | Корень Symbian^3 SDK (`epoc32/`) |
+| `TC` | `~/symbian-gcc/bin` | Каталог с `arm-none-symbianelf-gcc/g++` |
+| `GNU_TOOLS` | `~/symbian-tools/bin` | Каталог с `elf2e32`, `rcomp`, `mifconv`, `makesis`, `signsis` |
+| `KEYS` | `~/.symbian-keys` | Каталог с `testcert.cer` и `testkey.key` |
 | `CERT` | `$KEYS/testcert.cer` | Сертификат для подписи |
 | `KEY` | `$KEYS/testkey.key` | Приватный ключ для подписи |
 | `OUT` | `build/output` | Куда копировать готовые `.sisx`/`.sis` |
@@ -125,13 +125,13 @@ build-symbian-linux.sh      Полный цикл: сборка, ресурсы,
 ### Ключ для подписи
 
 Сертификат и ключ в репозиторий не коммитятся.  Можно сгенерировать новую
-самоподписанную пару, например утилитой SDK `makekeys`:
+самоподписанную пару, например утилитой `makekeys` из `GNU_TOOLS`:
 
 ```bash
-mkdir -p ~/symbian-godot/symbian-keys
-~/symbian-godot/arm-gcce-4.6.3/bin/makekeys -cert -len 1024 -expdays 3650 \
-    ~/symbian-godot/symbian-keys/testkey.key \
-    ~/symbian-godot/symbian-keys/testcert.cer
+mkdir -p ~/.symbian-keys
+makekeys -cert -len 1024 -expdays 3650 \
+    ~/.symbian-keys/testkey.key \
+    ~/.symbian-keys/testcert.cer
 ```
 
 или указать в `CERT`/`KEY` существующую самоподписанную пару, которую принимает

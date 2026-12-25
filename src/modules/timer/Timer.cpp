@@ -30,6 +30,8 @@
 #elif defined(LOVE_MACOSX) || defined(LOVE_IOS)
 #include <mach/mach_time.h>
 #include <sys/time.h>
+#elif defined(LOVE_SYMBIAN)
+#include <SDL_timer.h>
 #elif defined(LOVE_LINUX)
 #include <unistd.h>
 #include <time.h>
@@ -183,6 +185,16 @@ double Timer::getTime()
 	LARGE_INTEGER rel;
 	rel.QuadPart = now.QuadPart - start.QuadPart;
 	return (double) rel.QuadPart / (double) freq.QuadPart;
+}
+
+#elif defined(LOVE_SYMBIAN)
+
+double Timer::getTime()
+{
+	static const Uint64 freq = SDL_GetPerformanceFrequency();
+	static const Uint64 start = SDL_GetPerformanceCounter();
+	const Uint64 now = SDL_GetPerformanceCounter();
+	return freq > 0 ? (double) (now - start) / (double) freq : 0.0;
 }
 
 #endif

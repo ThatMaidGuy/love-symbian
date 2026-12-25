@@ -22,8 +22,11 @@
 #include "common/Exception.h"
 #include "Graphics.h"
 
+#ifndef LOVE_SYMBIAN
 #include "libraries/glslang/glslang/Public/ShaderLang.h"
+#endif
 
+#ifndef LOVE_SYMBIAN
 // TODO: Use love.graphics to determine actual limits?
 static const TBuiltInResource defaultTBuiltInResource = {
 	/* .MaxLights = */ 32,
@@ -130,6 +133,7 @@ static const TBuiltInResource defaultTBuiltInResource = {
 		/* .generalConstantMatrixVectorIndexing = */ 1,
 	}
 };
+#endif // !LOVE_SYMBIAN
 
 namespace love
 {
@@ -140,8 +144,11 @@ ShaderStage::ShaderStage(Graphics *gfx, StageType stage, const std::string &glsl
 	: stageType(stage)
 	, source(glsl)
 	, cacheKey(cachekey)
+#ifndef LOVE_SYMBIAN
 	, glslangShader(nullptr)
+#endif
 {
+#ifndef LOVE_SYMBIAN
 	EShLanguage glslangStage = EShLangCount;
 	if (stage == STAGE_VERTEX)
 		glslangStage = EShLangVertex;
@@ -178,6 +185,7 @@ ShaderStage::ShaderStage(Graphics *gfx, StageType stage, const std::string &glsl
 		delete glslangShader;
 		throw love::Exception("%s", err.c_str());
 	}
+#endif // !LOVE_SYMBIAN
 }
 
 ShaderStage::~ShaderStage()
@@ -189,7 +197,9 @@ ShaderStage::~ShaderStage()
 			gfx->cleanupCachedShaderStage(stageType, cacheKey);
 	}
 
+#ifndef LOVE_SYMBIAN
 	delete glslangShader;
+#endif
 }
 
 bool ShaderStage::getConstant(const char *in, StageType &out)

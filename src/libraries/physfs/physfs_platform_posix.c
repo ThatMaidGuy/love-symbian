@@ -87,6 +87,15 @@ static char *getUserDirByUID(void)
 
 char *__PHYSFS_platformCalcUserDir(void)
 {
+#if defined(__SYMBIAN32__)
+    /* Symbian has no passwd database/HOME; use the app's data directory. */
+    {
+        char *retval = (char *) allocator.Malloc(18);
+        if (retval != NULL)
+            strcpy(retval, "/data/Others/Love/");
+        return retval;
+    }
+#endif
     char *retval = NULL;
     char *envr = getenv("HOME");
 

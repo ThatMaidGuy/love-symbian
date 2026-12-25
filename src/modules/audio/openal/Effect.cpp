@@ -368,12 +368,12 @@ const std::map<Effect::Parameter, float> &Effect::getParams() const
 
 float Effect::getValue(Parameter in, float def) const
 {
-	return params.find(in) == params.end() ? def : params.at(in);
+	return params.find(in) == params.end() ? def : params.find(in)->second;
 }
 
 int Effect::getValue(Parameter in, int def) const
 {
-	return params.find(in) == params.end() ? def : static_cast<int>(params.at(in));
+	return params.find(in) == params.end() ? def : static_cast<int>(params.find(in)->second);
 }
 
 /*

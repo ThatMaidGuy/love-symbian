@@ -115,6 +115,8 @@ std::string Filesystem::getExecutablePath() const
 
 	return std::string(buffer, len);
 
+#elif defined(LOVE_SYMBIAN)
+	return "/sys/bin/love.exe";
 #else
 #error Missing implementation for Filesystem::getExecutablePath!
 #endif

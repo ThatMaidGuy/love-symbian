@@ -24,7 +24,9 @@
 #include "math/MathModule.h"
 
 // glslang
+#ifndef LOVE_SYMBIAN
 #include "libraries/glslang/glslang/Public/ShaderLang.h"
+#endif
 
 // C++
 #include <string>
@@ -128,6 +130,7 @@ void Shader::checkMainTexture(Texture *tex) const
 
 bool Shader::validate(ShaderStage *vertex, ShaderStage *pixel, std::string &err)
 {
+#ifndef LOVE_SYMBIAN
 	glslang::TProgram program;
 
 	if (vertex != nullptr)
@@ -143,16 +146,28 @@ bool Shader::validate(ShaderStage *vertex, ShaderStage *pixel, std::string &err)
 	}
 
 	return true;
+#else
+	LOVE_UNUSED(vertex);
+	LOVE_UNUSED(pixel);
+	LOVE_UNUSED(err);
+	return true;
+#endif
 }
 
 bool Shader::initialize()
 {
+#ifdef LOVE_SYMBIAN
+	return true;
+#else
 	return glslang::InitializeProcess();
+#endif
 }
 
 void Shader::deinitialize()
 {
+#ifndef LOVE_SYMBIAN
 	glslang::FinalizeProcess();
+#endif
 }
 
 bool Shader::getConstant(const char *in, Language &out)

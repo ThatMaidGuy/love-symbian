@@ -24,7 +24,7 @@
 // STD
 #include <stack>
 #include <vector>
-#include <unordered_map>
+#include <map>
 
 // OpenGL
 #include "OpenGL.h"
@@ -149,7 +149,33 @@ private:
 
 	void setDebug(bool enable);
 
-	std::unordered_map<RenderTargets, GLuint, CachedFBOHasher> framebufferObjects;
+	struct CachedFBOLess
+	{
+		bool operator()(const RenderTarget &a, const RenderTarget &b) const
+		{
+			if (a.canvas != b.canvas) return a.canvas < b.canvas;
+			if (a.slice != b.slice) return a.slice < b.slice;
+			return a.mipmap < b.mipmap;
+		}
+
+		bool operator()(const RenderTargets &a, const RenderTargets &b) const
+		{
+			if (a.colors.size() != b.colors.size())
+				return a.colors.size() < b.colors.size();
+			for (size_t i = 0; i < a.colors.size(); i++)
+			{
+				if (a.colors[i].canvas != b.colors[i].canvas) return a.colors[i].canvas < b.colors[i].canvas;
+				if (a.colors[i].slice != b.colors[i].slice) return a.colors[i].slice < b.colors[i].slice;
+				if (a.colors[i].mipmap != b.colors[i].mipmap) return a.colors[i].mipmap < b.colors[i].mipmap;
+			}
+			if (a.depthStencil.canvas != b.depthStencil.canvas) return a.depthStencil.canvas < b.depthStencil.canvas;
+			if (a.depthStencil.slice != b.depthStencil.slice) return a.depthStencil.slice < b.depthStencil.slice;
+			if (a.depthStencil.mipmap != b.depthStencil.mipmap) return a.depthStencil.mipmap < b.depthStencil.mipmap;
+			return a.temporaryRTFlags < b.temporaryRTFlags;
+		}
+	};
+
+	std::map<RenderTargets, GLuint, CachedFBOLess> framebufferObjects;
 	bool windowHasStencil;
 	GLuint mainVAO;
 

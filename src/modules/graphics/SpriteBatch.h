@@ -24,7 +24,7 @@
 #include <cstring>
 
 // C++
-#include <unordered_map>
+#include <map>
 
 // LOVE
 #include "common/math.h"
@@ -141,7 +141,7 @@ private:
 	
 	love::graphics::Buffer *array_buf;
 
-	std::unordered_map<std::string, AttachedAttribute> attached_attributes;
+	std::map<std::string, AttachedAttribute> attached_attributes;
 	
 	int range_start;
 	int range_count;

@@ -26,11 +26,15 @@
 #include "font/Rasterizer.h"
 #include "filesystem/Filesystem.h"
 #include "filesystem/wrap_Filesystem.h"
+#ifdef LOVE_ENABLE_VIDEO
 #include "video/VideoStream.h"
+#endif
 #include "image/wrap_Image.h"
 #include "common/Reference.h"
 #include "math/wrap_Transform.h"
+#ifdef LOVE_ENABLE_THREAD
 #include "thread/wrap_Channel.h"
+#endif
 
 #include "opengl/Graphics.h"
 
@@ -484,6 +488,7 @@ static void screenshotFileCallback(const Graphics::ScreenshotInfo *info, love::i
 	delete fileinfo;
 }
 
+#ifdef LOVE_ENABLE_THREAD
 static void screenshotChannelCallback(const Graphics::ScreenshotInfo *info, love::image::ImageData *i, void * /*gd*/)
 {
 	if (info == nullptr)
@@ -499,6 +504,7 @@ static void screenshotChannelCallback(const Graphics::ScreenshotInfo *info, love
 		channel->release();
 	}
 }
+#endif
 
 int w_captureScreenshot(lua_State *L)
 {
@@ -534,6 +540,7 @@ int w_captureScreenshot(lua_State *L)
 		info.data = fileinfo;
 		info.callback = screenshotFileCallback;
 	}
+#ifdef LOVE_ENABLE_THREAD
 	else if (luax_istype(L, 1, love::thread::Channel::type))
 	{
 		auto *channel = love::thread::luax_checkchannel(L, 1);
@@ -541,6 +548,7 @@ int w_captureScreenshot(lua_State *L)
 		info.data = channel;
 		info.callback = screenshotChannelCallback;
 	}
+#endif
 	else
 		return luax_typerror(L, 1, "function, string, or Channel");
 
@@ -1661,6 +1669,7 @@ int w_newText(lua_State *L)
 	return 1;
 }
 
+#ifdef LOVE_ENABLE_VIDEO
 int w_newVideo(lua_State *L)
 {
 	luax_checkgraphicscreated(L);
@@ -1678,6 +1687,7 @@ int w_newVideo(lua_State *L)
 	video->release();
 	return 1;
 }
+#endif
 
 int w_setColor(lua_State *L)
 {
@@ -2926,7 +2936,9 @@ static const luaL_Reg functions[] =
 	{ "newShader", w_newShader },
 	{ "newMesh", w_newMesh },
 	{ "newText", w_newText },
+#ifdef LOVE_ENABLE_VIDEO
 	{ "_newVideo", w_newVideo },
+#endif
 
 	{ "validateShader", w_validateShader },
 
@@ -3052,7 +3064,9 @@ static const lua_CFunction types[] =
 	luaopen_shader,
 	luaopen_mesh,
 	luaopen_text,
+#ifdef LOVE_ENABLE_VIDEO
 	luaopen_video,
+#endif
 	0
 };
 

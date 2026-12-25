@@ -167,7 +167,7 @@ OggDemuxer::StreamType OggDemuxer::findStream()
 	return TYPE_UNKNOWN;
 }
 
-bool OggDemuxer::seek(ogg_packet &packet, double target, std::function<double(int64)> getTime)
+bool OggDemuxer::seek(ogg_packet &packet, double target, TimeFunction getTime, void *timeData)
 {
 	static const double rewindThreshold = 0.01;
 
@@ -187,7 +187,7 @@ bool OggDemuxer::seek(ogg_packet &packet, double target, std::function<double(in
 	// If we know our current position, we can drastically decrease the search area
 	if (packet.granulepos != -1)
 	{
-		double currentTime = getTime(packet.granulepos);
+		double currentTime = getTime(timeData, packet.granulepos);
 		if (currentTime < target)
 			low = file->tell();
 		else if (currentTime > target)
@@ -232,8 +232,8 @@ bool OggDemuxer::seek(ogg_packet &packet, double target, std::function<double(in
 				readPacket(packet, true);
 
 			// Determine if this is the right place
-			double curTime = getTime(packet.granulepos);
-			double nextTime = getTime(packet.granulepos+1);
+			double curTime = getTime(timeData, packet.granulepos);
+			double nextTime = getTime(timeData, packet.granulepos+1);
 
 			if (curTime == -1)
 				continue; // Invalid granule position (magic?)

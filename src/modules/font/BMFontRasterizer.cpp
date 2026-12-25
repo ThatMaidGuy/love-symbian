@@ -59,7 +59,7 @@ public:
 private:
 
 	std::string tag;
-	std::unordered_map<std::string, std::string> attributes;
+	std::map<std::string, std::string> attributes;
 
 };
 

@@ -44,7 +44,9 @@
 #include "math/Transform.h"
 #include "font/Rasterizer.h"
 #include "font/Font.h"
+#ifdef LOVE_ENABLE_VIDEO
 #include "video/VideoStream.h"
+#endif
 #include "data/HashFunction.h"
 
 // C++
@@ -477,7 +479,9 @@ public:
 	Quad *newQuad(Quad::Viewport v, double sw, double sh);
 	Font *newFont(love::font::Rasterizer *data, const Texture::Filter &filter = Texture::defaultFilter);
 	Font *newDefaultFont(int size, font::TrueTypeRasterizer::Hinting hinting, const Texture::Filter &filter = Texture::defaultFilter);
+#ifdef LOVE_ENABLE_VIDEO
 	Video *newVideo(love::video::VideoStream *stream, float dpiscale);
+#endif
 
 	SpriteBatch *newSpriteBatch(Texture *texture, int size, vertex::Usage usage);
 	ParticleSystem *newParticleSystem(Texture *texture, int size);
@@ -1073,7 +1077,7 @@ private:
 
 	std::vector<uint8> scratchBuffer;
 
-	std::unordered_map<std::string, ShaderStage *> cachedShaderStages[ShaderStage::STAGE_MAX_ENUM];
+	std::map<std::string, ShaderStage *> cachedShaderStages[ShaderStage::STAGE_MAX_ENUM];
 
 	static StringMap<DrawMode, DRAW_MAX_ENUM>::Entry drawModeEntries[];
 	static StringMap<DrawMode, DRAW_MAX_ENUM> drawModes;

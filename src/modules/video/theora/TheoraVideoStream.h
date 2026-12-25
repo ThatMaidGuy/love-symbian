@@ -60,6 +60,7 @@ public:
 	bool isPlaying() const;
 
 	void threadedFillBackBuffer(double dt);
+	double getGranuleTime(ogg_int64_t granulepos) const;
 
 private:
 	OggDemuxer demuxer;

@@ -39,6 +39,17 @@ bool alignedMalloc(void **mem, size_t size, size_t alignment)
 #ifdef LOVE_WINDOWS
 	*mem = _aligned_malloc(size, alignment);
 	return *mem != nullptr;
+#elif defined(LOVE_SYMBIAN)
+	// Symbian libc does not expose posix_memalign; store the raw allocation
+	// just before the aligned pointer.
+	void *raw = malloc(size + alignment + sizeof(void *));
+	if (!raw)
+		return false;
+	uintptr_t base = (uintptr_t) raw + sizeof(void *);
+	uintptr_t aligned = (base + alignment - 1) & ~(uintptr_t) (alignment - 1);
+	((void **) aligned)[-1] = raw;
+	*mem = (void *) aligned;
+	return true;
 #else
 	return posix_memalign(mem, alignment, size) == 0;
 #endif
@@ -48,6 +59,9 @@ void alignedFree(void *mem)
 {
 #ifdef LOVE_WINDOWS
 	_aligned_free(mem);
+#elif defined(LOVE_SYMBIAN)
+	if (mem)
+		free(((void **) mem)[-1]);
 #else
 	free(mem);
 #endif

@@ -21,9 +21,6 @@
 #ifndef LOVE_VIDEO_THEORA_OGGDEMUXER_H
 #define LOVE_VIDEO_THEORA_OGGDEMUXER_H
 
-// STL
-#include <functional>
-
 // LOVE
 #include "filesystem/File.h"
 
@@ -49,12 +46,14 @@ public:
 	OggDemuxer(love::filesystem::File *file);
 	~OggDemuxer();
 
+	typedef double (*TimeFunction)(void *data, ogg_int64_t granulepos);
+
 	StreamType findStream();
 	bool readPacket(ogg_packet &packet, bool mustSucceed = false);
 	void resync();
 	bool isEos() const;
 	const std::string &getFilename() const;
-	bool seek(ogg_packet &packet, double target, std::function<double(int64)> getTime);
+	bool seek(ogg_packet &packet, double target, TimeFunction getTime, void *timeData);
 
 private:
 	StrongRef<love::filesystem::File> file;

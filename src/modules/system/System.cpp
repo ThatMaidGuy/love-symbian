@@ -36,6 +36,9 @@
 #include <shellapi.h>
 #pragma comment(lib, "shell32.lib")
 #endif
+#if defined(LOVE_SYMBIAN)
+extern "C" void love_symbian_vibrate(double seconds);
+#endif
 #if defined(LOVE_ANDROID)
 #include "common/android.h"
 #elif defined(LOVE_LINUX)
@@ -76,6 +79,8 @@ std::string System::getOS() const
 	return "Android";
 #elif defined(LOVE_LINUX)
 	return "Linux";
+#elif defined(LOVE_SYMBIAN)
+	return "Symbian";
 #else
 	return "Unknown";
 #endif
@@ -140,6 +145,10 @@ bool System::openURL(const std::string &url) const
 		// the process to finish, which could take forever (literally).
 		return true;
 
+#elif defined(LOVE_SYMBIAN)
+
+	return false;
+
 #elif defined(LOVE_WINDOWS)
 
 	// Unicode-aware WinAPI functions don't accept UTF-8, so we need to convert.
@@ -175,6 +184,8 @@ void System::vibrate(double seconds) const
 	love::android::vibrate(seconds);
 #elif defined(LOVE_IOS)
 	love::ios::vibrate();
+#elif defined(LOVE_SYMBIAN)
+	::love_symbian_vibrate(seconds);
 #else
 	LOVE_UNUSED(seconds);
 #endif

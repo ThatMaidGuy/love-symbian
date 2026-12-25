@@ -23,7 +23,9 @@
 
 // LOVE
 #include "event/Event.h"
+#ifdef LOVE_ANDROID
 #include "audio/Source.h"
+#endif
 
 // SDL
 #include <SDL_events.h>

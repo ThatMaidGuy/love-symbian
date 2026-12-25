@@ -155,12 +155,12 @@ const std::map<Filter::Parameter, float> &Filter::getParams() const
 
 float Filter::getValue(Parameter in, float def) const
 {
-	return params.find(in) == params.end() ? def : params.at(in);
+	return params.find(in) == params.end() ? def : params.find(in)->second;
 }
 
 int Filter::getValue(Parameter in, int def) const
 {
-	return params.find(in) == params.end() ? def : static_cast<int>(params.at(in));
+	return params.find(in) == params.end() ? def : static_cast<int>(params.find(in)->second);
 }
 
 } //openal

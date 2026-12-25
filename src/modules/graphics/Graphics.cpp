@@ -29,7 +29,9 @@
 #include "SpriteBatch.h"
 #include "ParticleSystem.h"
 #include "Font.h"
+#ifdef LOVE_ENABLE_VIDEO
 #include "Video.h"
+#endif
 #include "Text.h"
 #include "common/deprecation.h"
 
@@ -199,10 +201,12 @@ Font *Graphics::newDefaultFont(int size, font::TrueTypeRasterizer::Hinting hinti
 	return newFont(r.get(), filter);
 }
 
+#ifdef LOVE_ENABLE_VIDEO
 Video *Graphics::newVideo(love::video::VideoStream *stream, float dpiscale)
 {
 	return new Video(this, stream, dpiscale);
 }
+#endif
 
 love::graphics::SpriteBatch *Graphics::newSpriteBatch(Texture *texture, int size, vertex::Usage usage)
 {

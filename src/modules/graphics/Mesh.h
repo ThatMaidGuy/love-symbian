@@ -32,7 +32,7 @@
 
 // C++
 #include <vector>
-#include <unordered_map>
+#include <map>
 
 namespace love
 {
@@ -193,7 +193,7 @@ private:
 	std::vector<AttribFormat> vertexFormat;
 	std::vector<size_t> attributeSizes;
 
-	std::unordered_map<std::string, AttachedAttribute> attachedAttributes;
+	std::map<std::string, AttachedAttribute> attachedAttributes;
 
 	// Vertex buffer, for the vertex data.
 	Buffer *vertexBuffer;

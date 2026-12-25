@@ -48,6 +48,9 @@
 #		define LOVE_MACOSX 1
 #	endif
 #endif
+#if defined(__SYMBIAN32__)
+#	define LOVE_SYMBIAN 1
+#endif
 #if defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__)
 // I know it's not linux, but it seems most "linux-only" code is bsd-compatible
 #	define LOVE_LINUX 1
@@ -137,6 +140,30 @@
 #		define LOVE_LITTLE_ENDIAN 1
 #	endif
 #else
+#ifdef LOVE_SYMBIAN
+#	define LOVE_ENABLE_LOVE
+#	define LOVE_ENABLE_AUDIO
+#	define LOVE_ENABLE_DATA
+#	define LOVE_ENABLE_EVENT
+#	define LOVE_ENABLE_FILESYSTEM
+#	define LOVE_ENABLE_FONT
+#	define LOVE_ENABLE_GRAPHICS
+#	define LOVE_ENABLE_IMAGE
+#	define LOVE_ENABLE_KEYBOARD
+#	define LOVE_ENABLE_MATH
+#	define LOVE_ENABLE_MOUSE
+#	define LOVE_ENABLE_PHYSICS
+#	define LOVE_ENABLE_SOUND
+#	define LOVE_ENABLE_SYSTEM
+#	define LOVE_ENABLE_THREAD
+#	define LOVE_ENABLE_TIMER
+#	define LOVE_ENABLE_TOUCH
+#	define LOVE_ENABLE_VIDEO
+#	define LOVE_ENABLE_WINDOW
+#	define LOVE_ENABLE_JOYSTICK
+#	define LOVE_ENABLE_LUA53
+#	define LOVE_GRAPHICS_USE_OPENGLES 1
+#else
 #	define LOVE_ENABLE_LOVE
 #	define LOVE_ENABLE_AUDIO
 #	define LOVE_ENABLE_DATA
@@ -162,9 +189,10 @@
 #	define LOVE_ENABLE_LUASOCKET
 #	define LOVE_ENABLE_LUA53
 #endif
+#endif
 
 // Check we have a sane configuration
-#if !defined(LOVE_WINDOWS) && !defined(LOVE_LINUX) && !defined(LOVE_IOS) && !defined(LOVE_MACOSX) && !defined(LOVE_ANDROID)
+#if !defined(LOVE_WINDOWS) && !defined(LOVE_LINUX) && !defined(LOVE_IOS) && !defined(LOVE_MACOSX) && !defined(LOVE_ANDROID) && !defined(LOVE_SYMBIAN)
 #	error Could not detect target platform
 #endif
 #if !defined(LOVE_LITTLE_ENDIAN) && !defined(LOVE_BIG_ENDIAN)

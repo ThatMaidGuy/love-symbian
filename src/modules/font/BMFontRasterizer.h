@@ -27,7 +27,7 @@
 #include "image/ImageData.h"
 
 // C++
-#include <unordered_map>
+#include <map>
 #include <vector>
 
 namespace love
@@ -70,13 +70,13 @@ private:
 	std::string fontFolder;
 
 	// Image pages, indexed by their page id.
-	std::unordered_map<int, StrongRef<image::ImageData>> images;
+	std::map<int, StrongRef<image::ImageData>> images;
 
 	// Glyph characters, indexed by their glyph id.
-	std::unordered_map<uint32, BMFontCharacter> characters;
+	std::map<uint32, BMFontCharacter> characters;
 
 	// Kerning information, indexed by two (packed) characters.
-	std::unordered_map<uint64, int> kerning;
+	std::map<uint64, int> kerning;
 
 	int fontSize;
 	bool unicode;

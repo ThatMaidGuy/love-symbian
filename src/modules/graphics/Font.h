@@ -21,7 +21,7 @@
 #pragma once
 
 // STD
-#include <unordered_map>
+#include <map>
 #include <string>
 #include <vector>
 #include <stddef.h>
@@ -220,10 +220,10 @@ private:
 	std::vector<StrongRef<love::graphics::Image>> images;
 
 	// maps glyphs to glyph texture information
-	std::unordered_map<uint32, Glyph> glyphs;
+	std::map<uint32, Glyph> glyphs;
 
 	// map of left/right glyph pairs to horizontal kerning.
-	std::unordered_map<uint64, float> kerning;
+	std::map<uint64, float> kerning;
 
 	PixelFormat pixelFormat;
 

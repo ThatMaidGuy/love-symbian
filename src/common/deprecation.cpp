@@ -22,7 +22,9 @@
 #include "deprecation.h"
 #include "thread/threads.h"
 
+#ifndef LOVE_SYMBIAN
 #include <atomic>
+#endif
 #include <map>
 
 namespace love
@@ -31,14 +33,22 @@ namespace love
 static std::map<std::string, DeprecationInfo> *deprecated = nullptr;
 static std::vector<const DeprecationInfo *> *deprecatedList = nullptr;
 
+#ifdef LOVE_SYMBIAN
+static int initCount;
+#else
 static std::atomic<int> initCount;
+#endif
 
 static thread::Mutex *mutex = nullptr;
 static bool outputEnabled = false;
 
 void initDeprecation()
 {
+#ifdef LOVE_SYMBIAN
+	if (initCount++ == 0)
+#else
 	if (initCount.fetch_add(1) == 0)
+#endif
 	{
 		mutex = thread::newMutex();
 
@@ -53,7 +63,11 @@ void initDeprecation()
 
 void deinitDeprecation()
 {
+#ifdef LOVE_SYMBIAN
+	if (--initCount == 0)
+#else
 	if (initCount.fetch_sub(1) == 1)
+#endif
 	{
 		delete deprecated;
 		delete deprecatedList;

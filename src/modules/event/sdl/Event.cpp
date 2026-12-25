@@ -19,17 +19,23 @@
  **/
 
 #include "Event.h"
+#include <SDL.h>
+#include <SDL_version.h>
 
 #include "filesystem/DroppedFile.h"
 #include "filesystem/Filesystem.h"
 #include "keyboard/sdl/Keyboard.h"
+#ifdef LOVE_ENABLE_JOYSTICK
 #include "joystick/JoystickModule.h"
 #include "joystick/sdl/Joystick.h"
+#endif
 #include "touch/sdl/Touch.h"
 #include "graphics/Graphics.h"
 #include "window/Window.h"
 #include "common/Exception.h"
+#ifdef LOVE_ENABLE_AUDIO
 #include "audio/Audio.h"
+#endif
 #include "common/config.h"
 #include "timer/Timer.h"
 
@@ -442,6 +448,7 @@ Message *Event::convert(const SDL_Event &e)
 
 Message *Event::convertJoystickEvent(const SDL_Event &e) const
 {
+#ifdef LOVE_ENABLE_JOYSTICK
 	auto joymodule = Module::getInstance<joystick::JoystickModule>(Module::M_JOYSTICK);
 	if (!joymodule)
 		return nullptr;
@@ -556,6 +563,10 @@ Message *Event::convertJoystickEvent(const SDL_Event &e) const
 	}
 
 	return msg;
+#else
+	LOVE_UNUSED(e);
+	return nullptr;
+#endif
 }
 
 Message *Event::convertWindowEvent(const SDL_Event &e)

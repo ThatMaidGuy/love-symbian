@@ -23,6 +23,7 @@
 #include "Graphics.h"
 
 #include <algorithm> // For min/max
+#include <vector>
 
 namespace love
 {
@@ -470,7 +471,61 @@ love::image::ImageData *Canvas::newImageData(love::image::Image *module, int sli
 		gl.framebufferTexture(GL_COLOR_ATTACHMENT0, texType, texture, mipmap, layer, face);
 	}
 
-	glReadPixels(r.x, r.y, r.w, r.h, fmt.externalformat, fmt.type, data->getData());
+	PixelFormat dataformat = data->getFormat();
+	bool packed16 = dataformat == PIXELFORMAT_RGBA4
+		|| dataformat == PIXELFORMAT_RGB5A1
+		|| dataformat == PIXELFORMAT_RGB565;
+
+	if (packed16)
+	{
+		// GLES2 glReadPixels only guarantees GL_RGBA + GL_UNSIGNED_BYTE.
+		// Read 32-bit pixels into a temporary buffer and pack them into the
+		// 16-bit pixel format of the canvas (RGBA4/RGB5A1/RGB565).
+		size_t npixels = (size_t) r.w * (size_t) r.h;
+		std::vector<unsigned char> temp(npixels * 4);
+		glReadPixels(r.x, r.y, r.w, r.h, GL_RGBA, GL_UNSIGNED_BYTE, temp.data());
+
+		unsigned char *dst = (unsigned char *) data->getData();
+		for (size_t i = 0; i < npixels; i++)
+		{
+			unsigned int r8 = temp[i * 4 + 0];
+			unsigned int g8 = temp[i * 4 + 1];
+			unsigned int b8 = temp[i * 4 + 2];
+			unsigned int a8 = temp[i * 4 + 3];
+			unsigned int packed = 0;
+
+			if (dataformat == PIXELFORMAT_RGBA4)
+			{
+				unsigned int r4 = (r8 * 15 + 127) / 255;
+				unsigned int g4 = (g8 * 15 + 127) / 255;
+				unsigned int b4 = (b8 * 15 + 127) / 255;
+				unsigned int a4 = (a8 * 15 + 127) / 255;
+				packed = (r4 << 12) | (g4 << 8) | (b4 << 4) | a4;
+			}
+			else if (dataformat == PIXELFORMAT_RGB5A1)
+			{
+				unsigned int r5 = (r8 * 31 + 127) / 255;
+				unsigned int g5 = (g8 * 31 + 127) / 255;
+				unsigned int b5 = (b8 * 31 + 127) / 255;
+				unsigned int a1 = a8 >= 128 ? 1 : 0;
+				packed = (r5 << 11) | (g5 << 6) | (b5 << 1) | a1;
+			}
+			else
+			{
+				unsigned int r5 = (r8 * 31 + 127) / 255;
+				unsigned int g6 = (g8 * 63 + 127) / 255;
+				unsigned int b5 = (b8 * 31 + 127) / 255;
+				packed = (r5 << 11) | (g6 << 5) | b5;
+			}
+
+			dst[i * 2] = (unsigned char) (packed & 0xFF);
+			dst[i * 2 + 1] = (unsigned char) ((packed >> 8) & 0xFF);
+		}
+	}
+	else
+	{
+		glReadPixels(r.x, r.y, r.w, r.h, fmt.externalformat, fmt.type, data->getData());
+	}
 
 	if (slice > 0 || mipmap > 0)
 		gl.framebufferTexture(GL_COLOR_ATTACHMENT0, texType, texture, 0, 0, 0);

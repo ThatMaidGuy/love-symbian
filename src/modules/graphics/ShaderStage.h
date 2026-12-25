@@ -28,10 +28,12 @@
 #include <stddef.h>
 #include <string>
 
+#ifndef LOVE_SYMBIAN
 namespace glslang
 {
 class TShader;
 }
+#endif
 
 namespace love
 {
@@ -57,7 +59,9 @@ public:
 	StageType getStageType() const { return stageType; }
 	const std::string &getSource() const { return source; }
 	const std::string &getWarnings() const { return warnings; }
+#ifndef LOVE_SYMBIAN
 	glslang::TShader *getGLSLangShader() const { return glslangShader; }
+#endif
 
 	static bool getConstant(const char *in, StageType &out);
 	static bool getConstant(StageType in, const char *&out);
@@ -71,7 +75,9 @@ private:
 	StageType stageType;
 	std::string source;
 	std::string cacheKey;
+#ifndef LOVE_SYMBIAN
 	glslang::TShader *glslangShader;
+#endif
 
 	static StringMap<StageType, STAGE_MAX_ENUM>::Entry stageNameEntries[];
 	static StringMap<StageType, STAGE_MAX_ENUM> stageNames;

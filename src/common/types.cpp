@@ -19,14 +19,14 @@
  **/
 
 // STL
-#include <unordered_map>
+#include <map>
 
 #include "types.h"
 
 namespace love
 {
 
-static std::unordered_map<std::string, Type*> types;
+static std::map<std::string, Type*> types;
 
 Type::Type(const char *name, Type *parent)
 	: name(name)

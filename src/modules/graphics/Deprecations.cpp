@@ -1,3 +1,4 @@
+#include <cstdio>
 /**
  * Copyright (c) 2006-2022 LOVE Development Team
  *
@@ -104,7 +105,11 @@ void Deprecations::draw(Graphics *gfx)
 	}
 
 	if (remaining > 0)
-		strings.push_back({"\n(And " + std::to_string(remaining) + " more)", white});
+		{
+			char numbuf[32];
+			snprintf(numbuf, sizeof(numbuf), "%d", remaining);
+			strings.push_back({"\n(And " + std::string(numbuf) + " more)", white});
+		}
 
 	int padding = 5;
 	int width = 600;

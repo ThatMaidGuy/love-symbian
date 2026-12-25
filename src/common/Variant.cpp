@@ -114,8 +114,8 @@ Variant::Variant(const Variant &v)
 }
 
 Variant::Variant(Variant &&v)
-	: type(std::move(v.type))
-	, data(std::move(v.data))
+	: type(v.type)
+	, data(v.data)
 {
 	v.type = NIL;
 }

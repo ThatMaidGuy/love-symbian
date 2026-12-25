@@ -801,7 +801,8 @@ void Graphics::cleanupCanvas(Canvas *canvas)
 		{
 			if (isCreated())
 				gl.deleteFramebuffer(it->second);
-			it = framebufferObjects.erase(it);
+			std::map<RenderTargets, GLuint, CachedFBOLess>::iterator toerase = it++;
+			framebufferObjects.erase(toerase);
 		}
 		else
 			++it;

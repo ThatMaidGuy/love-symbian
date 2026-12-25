@@ -21,7 +21,9 @@
 #ifndef LOVE_OBJECT_H
 #define LOVE_OBJECT_H
 
+#ifndef LOVE_SYMBIAN
 #include <atomic>
+#endif
 #include "types.h"
 
 namespace love
@@ -74,7 +76,11 @@ public:
 private:
 
 	// The reference count.
+#ifdef LOVE_SYMBIAN
+	int count;
+#else
 	std::atomic<int> count;
+#endif
 
 }; // Object
 

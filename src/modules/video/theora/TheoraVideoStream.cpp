@@ -189,11 +189,19 @@ void TheoraVideoStream::parseHeader()
 	th_decode_packetin(decoder, &packet, nullptr);
 }
 
+static double theoraVideoGranuleTime(void *data, ogg_int64_t granulepos)
+{
+	return ((TheoraVideoStream *) data)->getGranuleTime(granulepos);
+}
+
+double TheoraVideoStream::getGranuleTime(ogg_int64_t granulepos) const
+{
+	return th_granule_time(decoder, granulepos);
+}
+
 void TheoraVideoStream::seekDecoder(double target)
 {
-	bool success = demuxer.seek(packet, target, [this](int64 granulepos) {
-		return th_granule_time(decoder, granulepos);
-	});
+	bool success = demuxer.seek(packet, target, &theoraVideoGranuleTime, this);
 
 	if (!success)
 		return;

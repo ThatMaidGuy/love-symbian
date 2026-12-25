@@ -136,7 +136,11 @@ static ObjectKey luax_computeloveobjectkey(lua_State *L, love::Object *object)
 	// use more than 53 bits if their alignment is guaranteed to be more than 1.
 	// For example an alignment requirement of 8 means we can shift the
 	// pointer's bits by 3.
+#ifdef LOVE_SYMBIAN
+	const size_t minalign = 4;
+#else
 	const size_t minalign = LOVE_ALIGNOF(std::max_align_t);
+#endif
 	uintptr_t key = (uintptr_t) object;
 
 	if ((key & (minalign - 1)) != 0)
@@ -145,7 +149,11 @@ static ObjectKey luax_computeloveobjectkey(lua_State *L, love::Object *object)
 				   "(pointer is %p but alignment should be %d)", object, minalign);
 	}
 
+#ifdef LOVE_SYMBIAN
+	static const size_t shift = 2;
+#else
 	static const size_t shift = (size_t) log2(LOVE_ALIGNOF(std::max_align_t));
+#endif
 
 	key >>= shift;
 

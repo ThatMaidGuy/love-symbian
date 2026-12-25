@@ -20,6 +20,9 @@
 
 // LOVE
 #include "Object.h"
+#ifdef LOVE_SYMBIAN
+#include <e32std.h>
+#endif
 
 namespace love
 {
@@ -42,22 +45,35 @@ Object::~Object()
 
 int Object::getReferenceCount() const
 {
+#ifdef LOVE_SYMBIAN
 	return count;
+#else
+	return count;
+#endif
 }
 
 void Object::retain()
 {
+#ifdef LOVE_SYMBIAN
+	User::LockedInc(count);
+#else
 	count.fetch_add(1, std::memory_order_relaxed);
+#endif
 }
 
 void Object::release()
 {
+#ifdef LOVE_SYMBIAN
+	if (User::LockedDec(count) == 1)
+		delete this;
+#else
 	// http://www.boost.org/doc/libs/1_56_0/doc/html/atomic/usage_examples.html
 	if (count.fetch_sub(1, std::memory_order_release) == 1)
 	{
 		std::atomic_thread_fence(std::memory_order_acquire);
 		delete this;
 	}
+#endif
 }
 
 } // love

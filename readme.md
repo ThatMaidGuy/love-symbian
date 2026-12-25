@@ -1,5 +1,11 @@
 LÖVE is an *awesome* framework you can use to make 2D games in Lua. It's free, open-source, and works on Windows, macOS, Linux, Android, and iOS.
 
+> **Symbian^3 port fork (`symbian-11.4` branch).** This fork adds a native
+> Symbian^3 / Belle backend for LÖVE 11.4 (Nokia C6-01, VideoCore III GLES2,
+> OpenAL/MDA audio with EFX and capture, Theora video, ModPlug tracker music).
+> See [SYMBIAN.md](SYMBIAN.md) for features, limitations and build
+> instructions, or [SYMBIAN.ru.md](SYMBIAN.ru.md) in Russian.
+
 [![Build Status: Windows](https://ci.appveyor.com/api/projects/status/chc0hdr08wv1d5c7?svg=true)](https://ci.appveyor.com/project/AlexSzpakowski/love)
 [![Build Status: Github CI](https://github.com/love2d/love/workflows/continuous-integration/badge.svg)](https://github.com/love2d/love/actions?query=workflow%3Acontinuous-integration)
 
@@ -40,6 +46,16 @@ Changes and new features typically get discussed in the issue tracker or on Disc
 
 Compilation
 -----------
+
+### Symbian^3
+
+See [SYMBIAN.md](SYMBIAN.md) for prerequisites, environment variables and the
+`build-symbian-linux.sh` build/packaging flow.  In short:
+
+	$ ./build-symbian-linux.sh
+
+The Symbian build uses `Makefile.symbian` and does not use CMake or the
+autotools flow below.
 
 ### Windows
 Follow the instructions at the [megasource][megasource] repository page.

@@ -1,0 +1,5 @@
+#define STRING_r_appl_option_item "<App specific menu item>"
+
+#define STRING_r_app_caption_string "LOVE Symbian"
+
+#define STRING_r_app_short_caption_string "LOVE Symbian"

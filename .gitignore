@@ -57,3 +57,10 @@ libtool
 stamp-h1
 /src/love
 /src/tags
+
+# Symbian port
+!/Makefile.symbian
+/build/
+*.sis
+*.sisx
+*.mif

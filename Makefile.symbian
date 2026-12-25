@@ -1,0 +1,418 @@
+# Cross-build LÖVE 11.4 for Symbian^3 (Nokia C6-01) with GCC 12.1.0.
+# Run via ./build-symbian-linux.sh or directly:
+#   EPOCROOT=... TC=... make -f Makefile.symbian -j4
+#
+# Overridable environment variables:
+#   EPOCROOT  - Symbian^3 SDK root (default: ~/symbian-godot/symbian-sdks/symbian3)
+#   TC        - directory with arm-none-symbianelf-gcc/g++ (default: ~/symbian-godot/gcc-builds/gcc-12.1.0/bin)
+
+ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
+LOVE := $(ROOT)
+THIRDPARTY := $(ROOT)/thirdparty
+SDL := $(THIRDPARTY)/SDL2-headers
+LUA := $(THIRDPARTY)/lua-5.1.5/src
+MODPLUG_DIR := $(THIRDPARTY)/libmodplug
+ZLIB_DIR := $(THIRDPARTY)/zlib
+OGG_DIR := $(THIRDPARTY)/libogg
+VORBIS_DIR := $(THIRDPARTY)/libvorbis
+THEORA_DIR := $(THIRDPARTY)/libtheora
+FREETYPE_DIR := $(THIRDPARTY)/freetype
+PLATFORM_DIR := $(ROOT)/platform/symbian
+
+TC ?= $(HOME)/symbian-godot/gcc-builds/gcc-12.1.0/bin
+CXX := $(TC)/arm-none-symbianelf-g++
+CC := $(TC)/arm-none-symbianelf-gcc
+AR := $(TC)/arm-none-symbianelf-ar
+NM := $(TC)/arm-none-symbianelf-nm
+EPOCROOT ?= $(HOME)/symbian-godot/symbian-sdks/symbian3
+SHIMS := $(PLATFORM_DIR)/shims
+OBJ := $(ROOT)/build/obj
+BIN := $(ROOT)/build/bin
+
+SYM_DEFS := \
+	-D_POSIX_C_SOURCE=200112 \
+	-D__ARM_ARCH_5__ -DNDEBUG -D_UNICODE -D__SYMBIAN32__ -D__SERIES60_31__ \
+	-D__GCCE__ -D__EPOC32__ -D__MARM__ -D__EABI__ -D__MARM_ARMV5__ \
+	-D__MARM_THUMB__ -D__MARM_INTERWORK__ -D__EXE__ -D__SUPPORT_CPP_EXCEPTIONS__ \
+	-D__PRODUCT_INCLUDE__=\"$(EPOCROOT)/epoc32/include/variant/symbian_os.hrh\"
+
+SYM_INC := \
+	-isystem $(SHIMS) \
+	-I$(PLATFORM_DIR)/stl_compat \
+	-isystem $(EPOCROOT)/epoc32/include/platform/mw \
+	-isystem $(EPOCROOT)/epoc32/include/platform \
+	-isystem $(EPOCROOT)/epoc32/include/mw \
+	-isystem $(EPOCROOT)/epoc32/include/stdapis \
+	-isystem $(EPOCROOT)/epoc32/include/stdapis/stlportv5 \
+	-isystem $(EPOCROOT)/epoc32/include
+
+COMMON_FLAGS := $(SYM_DEFS) $(SYM_INC) \
+	-include $(EPOCROOT)/epoc32/include/gcce/gcce.h \
+	-msoft-float -mthumb -mapcs -mthumb-interwork -march=armv5t \
+	-fno-optimize-sibling-calls -fno-unit-at-a-time \
+	-fvisibility=hidden -fvisibility-inlines-hidden
+
+CXX_ARCH := -std=gnu++14 -fpermissive -Wno-error=narrowing -fno-threadsafe-statics
+CFLAGS_SYM := -fno-common -Wno-error
+
+LOVE_INC := \
+	-I$(LOVE)/src -I$(LOVE)/src/libraries -I$(LOVE)/src/modules \
+	-I$(LOVE)/src/libraries/glad \
+	-I$(SDL)/include \
+	-I$(LUA) \
+	-I$(LOVE)/src/libraries/physfs \
+	-I$(LOVE)/src/libraries/lodepng \
+	-I$(FREETYPE_DIR)/include \
+	-I$(FREETYPE_DIR) \
+	-I$(ZLIB_DIR) \
+	-I$(VORBIS_DIR) \
+	-I$(OGG_DIR) \
+	-I$(THEORA_DIR) \
+	-I$(PLATFORM_DIR)/openal \
+	-I$(PLATFORM_DIR)/mp3 \
+	-I$(PLATFORM_DIR)/mpg123 \
+	-I$(MODPLUG_DIR)/include
+
+LOVE_DEFS := -DLOVE_SYMBIAN -DSDL_MAIN_HANDLED -DGLAD_GLES2 -D__SYMBIAN_STDCPP_SUPPORT__
+CXXFLAGS_LOVE := $(COMMON_FLAGS) $(CXX_ARCH) $(LOVE_DEFS) $(LOVE_INC) -include $(PLATFORM_DIR)/symbian_compat.h -MMD -MP -O2 -g -w
+CFLAGS_3P := $(COMMON_FLAGS) $(CFLAGS_SYM) $(LOVE_DEFS) $(LOVE_INC) -DCLOCKS_PER_SEC=1000 -Dalloca=__builtin_alloca -I$(PLATFORM_DIR) -MMD -MP -O2 -g -w
+CXXFLAGS_3P := $(COMMON_FLAGS) $(CXX_ARCH) $(LOVE_DEFS) $(LOVE_INC) -include $(PLATFORM_DIR)/symbian_compat.h -MMD -MP -O2 -g -w
+
+# ---------------------------------------------------------------------------
+# Sources
+# ---------------------------------------------------------------------------
+
+LUA_SRCS := \
+	lapi.c lauxlib.c lbaselib.c lcode.c ldblib.c ldebug.c ldo.c ldump.c \
+	lfunc.c lgc.c linit.c liolib.c llex.c lmathlib.c lmem.c loadlib.c \
+	lobject.c lopcodes.c loslib.c lparser.c lstate.c lstring.c lstrlib.c \
+	ltable.c ltablib.c ltm.c lundump.c lvm.c lzio.c
+LUA_OBJS := $(addprefix $(OBJ)/lua/,$(LUA_SRCS:.c=.o))
+
+PHYSFS_DIR := $(LOVE)/src/libraries/physfs
+PHYSFS_SRCS := \
+	physfs.c physfs_byteorder.c physfs_unicode.c \
+	physfs_archiver_7z.c physfs_archiver_dir.c physfs_archiver_grp.c \
+	physfs_archiver_hog.c physfs_archiver_iso9660.c physfs_archiver_mvl.c \
+	physfs_archiver_qpak.c physfs_archiver_slb.c physfs_archiver_unpacked.c \
+	physfs_archiver_vdf.c physfs_archiver_wad.c physfs_archiver_zip.c \
+	physfs_platform_posix.c physfs_platform_unix.c
+PHYSFS_OBJS := $(addprefix $(OBJ)/physfs/,$(PHYSFS_SRCS:.c=.o))
+
+GLAD_OBJ := $(OBJ)/3p/glad.o
+LODEPNG_OBJ := $(OBJ)/3p/lodepng.o
+LZ4_OBJS := $(OBJ)/3p/lz4.o $(OBJ)/3p/lz4hc.o
+XXHASH_OBJ := $(OBJ)/3p/xxhash.o
+NOISE_OBJS := $(OBJ)/3p/noise1234.o $(OBJ)/3p/simplexnoise1234.o
+LUA53_OBJS := $(OBJ)/3p/lua53_lstrlib.o $(OBJ)/3p/lua53_lutf8lib.o
+DDSPARSE_OBJ := $(OBJ)/3p/ddsparse/ddsparse.o
+BOX2D_SRCS := \
+	Box2D/Collision/b2BroadPhase.cpp Box2D/Collision/b2CollideCircle.cpp \
+	Box2D/Collision/b2CollideEdge.cpp Box2D/Collision/b2CollidePolygon.cpp \
+	Box2D/Collision/b2Collision.cpp Box2D/Collision/b2Distance.cpp \
+	Box2D/Collision/b2DynamicTree.cpp Box2D/Collision/b2TimeOfImpact.cpp \
+	Box2D/Collision/Shapes/b2ChainShape.cpp Box2D/Collision/Shapes/b2CircleShape.cpp \
+	Box2D/Collision/Shapes/b2EdgeShape.cpp Box2D/Collision/Shapes/b2PolygonShape.cpp \
+	Box2D/Common/b2BlockAllocator.cpp Box2D/Common/b2Draw.cpp \
+	Box2D/Common/b2Math.cpp Box2D/Common/b2Settings.cpp \
+	Box2D/Common/b2StackAllocator.cpp Box2D/Common/b2Timer.cpp \
+	Box2D/Dynamics/b2Body.cpp Box2D/Dynamics/b2ContactManager.cpp \
+	Box2D/Dynamics/b2Fixture.cpp Box2D/Dynamics/b2Island.cpp \
+	Box2D/Dynamics/b2World.cpp Box2D/Dynamics/b2WorldCallbacks.cpp \
+	Box2D/Dynamics/Contacts/b2ChainAndCircleContact.cpp \
+	Box2D/Dynamics/Contacts/b2ChainAndPolygonContact.cpp \
+	Box2D/Dynamics/Contacts/b2CircleContact.cpp \
+	Box2D/Dynamics/Contacts/b2Contact.cpp \
+	Box2D/Dynamics/Contacts/b2ContactSolver.cpp \
+	Box2D/Dynamics/Contacts/b2EdgeAndCircleContact.cpp \
+	Box2D/Dynamics/Contacts/b2EdgeAndPolygonContact.cpp \
+	Box2D/Dynamics/Contacts/b2PolygonAndCircleContact.cpp \
+	Box2D/Dynamics/Contacts/b2PolygonContact.cpp \
+	Box2D/Dynamics/Joints/b2DistanceJoint.cpp \
+	Box2D/Dynamics/Joints/b2FrictionJoint.cpp \
+	Box2D/Dynamics/Joints/b2GearJoint.cpp \
+	Box2D/Dynamics/Joints/b2Joint.cpp \
+	Box2D/Dynamics/Joints/b2MotorJoint.cpp \
+	Box2D/Dynamics/Joints/b2MouseJoint.cpp \
+	Box2D/Dynamics/Joints/b2PrismaticJoint.cpp \
+	Box2D/Dynamics/Joints/b2PulleyJoint.cpp \
+	Box2D/Dynamics/Joints/b2RevoluteJoint.cpp \
+	Box2D/Dynamics/Joints/b2RopeJoint.cpp \
+	Box2D/Dynamics/Joints/b2WeldJoint.cpp \
+	Box2D/Dynamics/Joints/b2WheelJoint.cpp \
+	Box2D/Rope/b2Rope.cpp
+BOX2D_OBJS := $(patsubst %.cpp,$(OBJ)/3p/%.o,$(BOX2D_SRCS))
+LIB3P_OBJS := $(DDSPARSE_OBJ) $(BOX2D_OBJS)
+THEORA_SRCS := bitpack.c cpu.c apiwrapper.c decapiwrapper.c decinfo.c decode.c dequant.c fragment.c huffdec.c idct.c info.c internal.c mathops.c quant.c state.c tokenize.c
+THEORA_OBJS := $(addprefix $(OBJ)/3p/theora/,$(THEORA_SRCS:.c=.o))
+ZLIB_SRCS := adler32.c compress.c crc32.c deflate.c infback.c inffast.c inflate.c inftrees.c trees.c uncompr.c zutil.c
+ZLIB_OBJS := $(addprefix $(OBJ)/3p/zlib/,$(ZLIB_SRCS:.c=.o))
+OGG_SRCS := bitwise.c framing.c
+OGG_OBJS := $(addprefix $(OBJ)/3p/ogg/,$(OGG_SRCS:.c=.o))
+VORBIS_SRCS := bitrate.c block.c codebook.c envelope.c floor0.c floor1.c info.c lookup.c lpc.c lsp.c mapping0.c mdct.c psy.c registry.c res0.c sharedbook.c smallft.c synthesis.c vorbisfile.c window.c
+VORBIS_OBJS := $(addprefix $(OBJ)/3p/vorbis/,$(VORBIS_SRCS:.c=.o))
+FREETYPE_SRCS := \
+	src/autofit/autofit.c \
+	src/base/ftapi.c src/base/ftbase.c src/base/ftbbox.c src/base/ftbdf.c \
+	src/base/ftbitmap.c src/base/ftcid.c src/base/ftdebug.c src/base/ftfntfmt.c \
+	src/base/ftfstype.c src/base/ftgasp.c src/base/ftglyph.c src/base/ftgxval.c \
+	src/base/ftinit.c src/base/ftlcdfil.c src/base/ftmm.c src/base/ftotval.c \
+	src/base/ftpatent.c src/base/ftpfr.c src/base/ftpic.c src/base/ftstroke.c \
+	src/base/ftsynth.c src/base/ftsystem.c src/base/fttype1.c src/base/ftwinfnt.c \
+	src/bdf/bdf.c src/bzip2/ftbzip2.c src/cache/ftcache.c src/cff/cff.c \
+	src/cid/type1cid.c src/gxvalid/gxvalid.c src/gzip/ftgzip.c src/lzw/ftlzw.c \
+	src/otvalid/otvalid.c src/pcf/pcf.c src/pfr/pfr.c src/psaux/psaux.c \
+	src/pshinter/pshinter.c src/psnames/psnames.c src/raster/raster.c \
+	src/sfnt/sfnt.c src/smooth/smooth.c src/truetype/truetype.c \
+	src/type1/type1.c src/type42/type42.c src/winfonts/winfnt.c
+FREETYPE_OBJS := $(addprefix $(OBJ)/3p/freetype/,$(FREETYPE_SRCS:.c=.o))
+WUFF_SRCS := wuff.c wuff_convert.c wuff_internal.c wuff_memory.c
+WUFF_OBJS := $(addprefix $(OBJ)/3p/Wuff/,$(WUFF_SRCS:.c=.o))
+MODPLUG_SRCS := $(notdir $(wildcard $(MODPLUG_DIR)/*.cpp))
+MODPLUG_OBJS := $(addprefix $(OBJ)/3p/libmodplug/,$(MODPLUG_SRCS:.cpp=.o))
+
+COMMON_SRCS := \
+	b64.cpp Data.cpp delay.cpp deprecation.cpp Exception.cpp floattypes.cpp \
+	Matrix.cpp memory.cpp Module.cpp Object.cpp pixelformat.cpp Reference.cpp \
+	runtime.cpp Stream.cpp StringMap.cpp types.cpp utf8.cpp Variant.cpp
+
+MODULE_SRCS := \
+	audio/Audio.cpp audio/Source.cpp audio/RecordingDevice.cpp \
+	audio/Filter.cpp audio/Effect.cpp audio/wrap_Audio.cpp \
+	audio/wrap_Source.cpp audio/wrap_RecordingDevice.cpp \
+	audio/null/Audio.cpp audio/null/Source.cpp audio/null/RecordingDevice.cpp \
+	audio/openal/Audio.cpp audio/openal/Pool.cpp audio/openal/Source.cpp \
+	audio/openal/RecordingDevice.cpp audio/openal/Filter.cpp \
+	audio/openal/Effect.cpp \
+	data/ByteData.cpp data/CompressedData.cpp data/Compressor.cpp \
+	data/DataModule.cpp data/DataView.cpp data/HashFunction.cpp \
+	data/wrap_ByteData.cpp data/wrap_CompressedData.cpp data/wrap_Data.cpp \
+	data/wrap_DataModule.cpp data/wrap_DataView.cpp \
+	event/Event.cpp event/wrap_Event.cpp event/sdl/Event.cpp \
+	filesystem/DroppedFile.cpp filesystem/File.cpp filesystem/FileData.cpp \
+	filesystem/Filesystem.cpp filesystem/wrap_DroppedFile.cpp \
+	filesystem/wrap_File.cpp filesystem/wrap_FileData.cpp \
+	filesystem/wrap_Filesystem.cpp filesystem/physfs/File.cpp \
+	filesystem/physfs/Filesystem.cpp \
+	font/BMFontRasterizer.cpp font/Font.cpp font/GlyphData.cpp \
+	font/ImageRasterizer.cpp font/Rasterizer.cpp \
+	font/TrueTypeRasterizer.cpp font/wrap_Font.cpp font/wrap_GlyphData.cpp \
+	font/wrap_Rasterizer.cpp font/freetype/Font.cpp \
+	font/freetype/TrueTypeRasterizer.cpp \
+	graphics/Buffer.cpp graphics/Canvas.cpp graphics/depthstencil.cpp \
+	graphics/Deprecations.cpp graphics/Drawable.cpp graphics/Font.cpp \
+	graphics/Graphics.cpp graphics/Image.cpp graphics/Mesh.cpp \
+	graphics/ParticleSystem.cpp graphics/Polyline.cpp graphics/Quad.cpp \
+	graphics/Shader.cpp graphics/ShaderStage.cpp graphics/SpriteBatch.cpp \
+	graphics/StreamBuffer.cpp graphics/Text.cpp graphics/Texture.cpp \
+	graphics/vertex.cpp graphics/Video.cpp graphics/Volatile.cpp \
+	graphics/wrap_Canvas.cpp graphics/wrap_Font.cpp graphics/wrap_Graphics.cpp \
+	graphics/wrap_Image.cpp graphics/wrap_Mesh.cpp \
+	graphics/wrap_ParticleSystem.cpp graphics/wrap_Quad.cpp \
+	graphics/wrap_Shader.cpp graphics/wrap_SpriteBatch.cpp \
+	graphics/wrap_Texture.cpp graphics/wrap_Text.cpp graphics/wrap_Video.cpp \
+	graphics/opengl/Buffer.cpp graphics/opengl/Canvas.cpp \
+	graphics/opengl/FenceSync.cpp graphics/opengl/Graphics.cpp \
+	graphics/opengl/Image.cpp graphics/opengl/OpenGL.cpp \
+	graphics/opengl/Shader.cpp graphics/opengl/ShaderStage.cpp \
+	graphics/opengl/StreamBuffer.cpp \
+	image/CompressedImageData.cpp image/CompressedSlice.cpp \
+	image/FormatHandler.cpp image/Image.cpp image/ImageData.cpp \
+	image/ImageDataBase.cpp image/wrap_CompressedImageData.cpp \
+	image/wrap_Image.cpp image/wrap_ImageData.cpp image/magpie/PNGHandler.cpp \
+	image/magpie/STBHandler.cpp image/magpie/EXRHandler.cpp \
+	image/magpie/ddsHandler.cpp image/magpie/PVRHandler.cpp \
+	image/magpie/KTXHandler.cpp image/magpie/PKMHandler.cpp \
+	image/magpie/ASTCHandler.cpp \
+	sound/Decoder.cpp sound/Sound.cpp sound/SoundData.cpp \
+	sound/wrap_Decoder.cpp sound/wrap_Sound.cpp sound/wrap_SoundData.cpp \
+	sound/lullaby/FLACDecoder.cpp sound/lullaby/GmeDecoder.cpp \
+	sound/lullaby/ModPlugDecoder.cpp sound/lullaby/Sound.cpp \
+	sound/lullaby/Mpg123Decoder.cpp \
+	sound/lullaby/VorbisDecoder.cpp sound/lullaby/WaveDecoder.cpp \
+	joystick/Joystick.cpp joystick/wrap_Joystick.cpp \
+	joystick/wrap_JoystickModule.cpp joystick/sdl/Joystick.cpp \
+	joystick/sdl/JoystickModule.cpp \
+	keyboard/Keyboard.cpp keyboard/wrap_Keyboard.cpp keyboard/sdl/Keyboard.cpp \
+	math/BezierCurve.cpp math/MathModule.cpp math/RandomGenerator.cpp \
+	math/Transform.cpp math/wrap_BezierCurve.cpp math/wrap_Math.cpp \
+	math/wrap_RandomGenerator.cpp math/wrap_Transform.cpp \
+	mouse/Cursor.cpp mouse/wrap_Cursor.cpp mouse/wrap_Mouse.cpp \
+	mouse/sdl/Cursor.cpp mouse/sdl/Mouse.cpp \
+	physics/Body.cpp physics/Joint.cpp physics/Shape.cpp \
+	physics/box2d/Body.cpp physics/box2d/ChainShape.cpp \
+	physics/box2d/CircleShape.cpp physics/box2d/Contact.cpp \
+	physics/box2d/DistanceJoint.cpp physics/box2d/EdgeShape.cpp \
+	physics/box2d/Fixture.cpp physics/box2d/FrictionJoint.cpp \
+	physics/box2d/GearJoint.cpp physics/box2d/Joint.cpp \
+	physics/box2d/MotorJoint.cpp physics/box2d/MouseJoint.cpp \
+	physics/box2d/Physics.cpp physics/box2d/PolygonShape.cpp \
+	physics/box2d/PrismaticJoint.cpp physics/box2d/PulleyJoint.cpp \
+	physics/box2d/RevoluteJoint.cpp physics/box2d/RopeJoint.cpp \
+	physics/box2d/Shape.cpp physics/box2d/WeldJoint.cpp \
+	physics/box2d/WheelJoint.cpp physics/box2d/World.cpp \
+	physics/box2d/wrap_Body.cpp physics/box2d/wrap_ChainShape.cpp \
+	physics/box2d/wrap_CircleShape.cpp physics/box2d/wrap_Contact.cpp \
+	physics/box2d/wrap_DistanceJoint.cpp physics/box2d/wrap_EdgeShape.cpp \
+	physics/box2d/wrap_Fixture.cpp physics/box2d/wrap_FrictionJoint.cpp \
+	physics/box2d/wrap_GearJoint.cpp physics/box2d/wrap_Joint.cpp \
+	physics/box2d/wrap_MotorJoint.cpp physics/box2d/wrap_MouseJoint.cpp \
+	physics/box2d/wrap_Physics.cpp physics/box2d/wrap_PolygonShape.cpp \
+	physics/box2d/wrap_PrismaticJoint.cpp physics/box2d/wrap_PulleyJoint.cpp \
+	physics/box2d/wrap_RevoluteJoint.cpp physics/box2d/wrap_RopeJoint.cpp \
+	physics/box2d/wrap_Shape.cpp physics/box2d/wrap_WeldJoint.cpp \
+	physics/box2d/wrap_WheelJoint.cpp physics/box2d/wrap_World.cpp \
+	system/System.cpp system/wrap_System.cpp system/sdl/System.cpp \
+	video/VideoStream.cpp video/wrap_Video.cpp video/wrap_VideoStream.cpp \
+	video/theora/Video.cpp video/theora/OggDemuxer.cpp \
+	video/theora/TheoraVideoStream.cpp \
+	thread/Channel.cpp thread/LuaThread.cpp thread/ThreadModule.cpp \
+	thread/threads.cpp thread/sdl/Thread.cpp thread/sdl/threads.cpp \
+	thread/wrap_Channel.cpp thread/wrap_LuaThread.cpp \
+	thread/wrap_ThreadModule.cpp \
+	timer/Timer.cpp timer/wrap_Timer.cpp \
+	touch/wrap_Touch.cpp touch/sdl/Touch.cpp \
+	window/Window.cpp window/wrap_Window.cpp window/sdl/Window.cpp \
+	love/love.cpp
+
+COMMON_OBJS := $(patsubst %.cpp,$(OBJ)/love/src/common/%.o,$(COMMON_SRCS))
+MODULE_OBJS := $(patsubst %.cpp,$(OBJ)/love/src/modules/%.o,$(MODULE_SRCS))
+LOVE_OBJS := $(COMMON_OBJS) $(MODULE_OBJS)
+
+PLATFORM_SRCS := $(wildcard $(PLATFORM_DIR)/*.cpp)
+PLATFORM_OBJS := $(patsubst $(PLATFORM_DIR)/%.cpp,$(OBJ)/platform/%.o,$(PLATFORM_SRCS))
+
+.PHONY: all clean prepare
+all: prepare $(BIN)/love.exe.sym
+
+prepare:
+	@mkdir -p $(OBJ)/lua $(OBJ)/physfs $(OBJ)/3p $(OBJ)/platform $(BIN) $(OBJ)/love/src/common $(OBJ)/love/src/modules
+
+# Lua
+$(OBJ)/lua/%.o: $(LUA)/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_3P) -c $< -o $@
+
+# PhysFS
+$(OBJ)/physfs/%.o: $(PHYSFS_DIR)/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_3P) -c $< -o $@
+
+# Third-party
+$(OBJ)/3p/glad.o: $(LOVE)/src/libraries/glad/glad.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS_3P) -c $< -o $@
+
+$(OBJ)/3p/lodepng.o: $(LOVE)/src/libraries/lodepng/lodepng.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS_3P) -c $< -o $@
+
+$(OBJ)/3p/lz4.o: $(LOVE)/src/libraries/lz4/lz4.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_3P) -c $< -o $@
+
+$(OBJ)/3p/lz4hc.o: $(LOVE)/src/libraries/lz4/lz4hc.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_3P) -c $< -o $@
+
+$(OBJ)/3p/xxhash.o: $(LOVE)/src/libraries/xxHash/xxhash.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_3P) -c $< -o $@
+
+$(OBJ)/3p/Wuff/%.o: $(LOVE)/src/libraries/Wuff/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_3P) -c $< -o $@
+
+$(OBJ)/3p/noise1234.o: $(LOVE)/src/libraries/noise1234/noise1234.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS_3P) -c $< -o $@
+
+$(OBJ)/3p/simplexnoise1234.o: $(LOVE)/src/libraries/noise1234/simplexnoise1234.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS_3P) -c $< -o $@
+
+$(OBJ)/3p/ddsparse/ddsparse.o: $(LOVE)/src/libraries/ddsparse/ddsparse.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS_3P) -I$(LOVE)/src/libraries -c $< -o $@
+
+$(OBJ)/3p/Box2D/%.o: $(LOVE)/src/libraries/Box2D/%.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS_3P) -I$(LOVE)/src/libraries/Box2D -c $< -o $@
+
+$(OBJ)/3p/theora/%.o: $(THEORA_DIR)/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_3P) -I$(THEORA_DIR) -I$(OGG_DIR) -c $< -o $@
+
+$(OBJ)/3p/zlib/%.o: $(ZLIB_DIR)/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_3P) -I$(ZLIB_DIR) -c $< -o $@
+
+$(OBJ)/3p/ogg/%.o: $(OGG_DIR)/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_3P) -I$(OGG_DIR) -c $< -o $@
+
+$(OBJ)/3p/vorbis/%.o: $(VORBIS_DIR)/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_3P) -I$(VORBIS_DIR) -I$(OGG_DIR) -c $< -o $@
+
+$(OBJ)/3p/freetype/%.o: $(FREETYPE_DIR)/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_3P) -DFT2_BUILD_LIBRARY -I$(FREETYPE_DIR)/include -I$(FREETYPE_DIR) -I$(ZLIB_DIR) -c $< -o $@
+
+$(OBJ)/3p/libmodplug/%.o: $(MODPLUG_DIR)/%.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS_3P) -include $(PLATFORM_DIR)/libmodplug_compat.h -DHAVE_STDINT_H=1 -DHAVE_SINF=1 -DMODPLUG_BUILD=1 -I$(MODPLUG_DIR) -I$(MODPLUG_DIR)/libmodplug -I$(MODPLUG_DIR)/include -c $< -o $@
+
+$(OBJ)/3p/lua53_lstrlib.o: $(LOVE)/src/libraries/lua53/lstrlib.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_3P) -I$(LOVE)/src/libraries/lua53 -c $< -o $@
+
+$(OBJ)/3p/lua53_lutf8lib.o: $(LOVE)/src/libraries/lua53/lutf8lib.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_3P) -I$(LOVE)/src/libraries/lua53 -c $< -o $@
+
+# LOVE sources
+$(OBJ)/love/src/%.o: $(LOVE)/src/%.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS_LOVE) -c $< -o $@
+
+# dr_flac uses inline ARM CLZ asm, which cannot be encoded in Thumb-1.
+$(OBJ)/love/src/modules/sound/lullaby/FLACDecoder.o: $(LOVE)/src/modules/sound/lullaby/FLACDecoder.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS_LOVE) -marm -c $< -o $@
+
+# Platform sources
+$(OBJ)/platform/%.o: $(PLATFORM_DIR)/%.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS_LOVE) -I$(PLATFORM_DIR) -c $< -o $@
+
+LDFLAGS_SYM := \
+	-msoft-float -mthumb -mapcs -mthumb-interwork -march=armv5t \
+	-fno-optimize-sibling-calls -nostdlib \
+	-Wl,--default-symver -Wl,--fatal-warnings -Wl,--no-relax -Wl,--no-undefined \
+	-Wl,--target1-abs -Wl,--demangle -Wl,--pic-veneer \
+	-Wl,-Map=$(BIN)/love.exe.map -Ttext 0x8000 -Tdata 0xe00000 \
+	-Wl,--entry=_E32Startup -u _E32Startup \
+	-L$(TC)/../lib/gcc/arm-none-symbianelf/12.1.0 \
+	-L$(TC)/../arm-none-symbianelf/lib \
+	-L$(EPOCROOT)/epoc32/release/armv5/lib \
+	-L$(EPOCROOT)/epoc32/release/armv5/udeb
+
+SYMLIBS := \
+	-l:eexe.lib -l:usrt2_2.lib -l:libcrt0.lib \
+	-l:stdnew.dso -l:libstdcppv5.dso \
+	-l:libc.dso -l:libm.dso -l:libpthread.dso -l:euser.dso -l:dfpaeabi.dso -l:dfprvct2_2.dso \
+	-l:drtaeabi.dso -l:scppnwdl.dso -l:drtrvct2_2.dso -l:librt.dso \
+	-l:libdl.dso -l:bafl.dso -l:estor.dso -l:eikcore.dso -l:apparc.dso -l:avkon.dso -l:cone.dso \
+	-l:hal.dso -l:libGLES_CM.dso -l:libGLESv2.dso -l:libegl.dso \
+	-l:ws32.dso -l:gdi.dso -l:mediaclientaudiostream.dso -l:mediaclientaudioinputstream.dso -l:hwrmvibraclient.dso -l:inetprotutil.dso -l:etext.dso -l:efsrv.dso \
+	-lsupc++ -lgcc
+
+$(BIN)/love.exe.sym: $(LOVE_OBJS) $(LUA_OBJS) $(PHYSFS_OBJS) $(GLAD_OBJ) $(LODEPNG_OBJ) $(LZ4_OBJS) $(XXHASH_OBJ) $(NOISE_OBJS) $(LUA53_OBJS) $(LIB3P_OBJS) $(ZLIB_OBJS) $(OGG_OBJS) $(VORBIS_OBJS) $(THEORA_OBJS) $(FREETYPE_OBJS) $(MODPLUG_OBJS) $(WUFF_OBJS) $(PLATFORM_OBJS)
+	@echo "Linking $@"
+	$(CXX) $(LDFLAGS_SYM) -o $@ $(LOVE_OBJS) $(LUA_OBJS) $(PHYSFS_OBJS) $(GLAD_OBJ) $(LODEPNG_OBJ) $(LZ4_OBJS) $(XXHASH_OBJ) $(NOISE_OBJS) $(LUA53_OBJS) $(LIB3P_OBJS) $(ZLIB_OBJS) $(OGG_OBJS) $(VORBIS_OBJS) $(THEORA_OBJS) $(FREETYPE_OBJS) $(MODPLUG_OBJS) $(WUFF_OBJS) $(PLATFORM_OBJS) $(SYMLIBS)
+
+clean:
+	rm -rf $(ROOT)/build/obj $(BIN)
+
+-include $(shell find $(OBJ) -name '*.d' 2>/dev/null)

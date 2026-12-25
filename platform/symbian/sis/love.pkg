@@ -1,0 +1,29 @@
+&EN
+
+%{"LOVE Symbian"}
+:"LOVE Symbian"
+
+#{"LOVE Symbian"},(0xA0060D08), 1,0,0
+
+[0x102032BE], 0, 0, 0, {"Series60ProductID"}
+[0x102752AE], 0, 0, 0, {"Series60ProductID"}
+[0x101F7961], 0, 0, 0, {"Series60ProductID"}
+[0x1028315F], 0, 0, 0, {"Series60ProductID"}
+
+"build/bin/love.exe" -		"!:\sys\bin\love.exe"
+"build/bin/love_reg.rsc" -   "!:\private\10003a3f\import\apps\love_reg.rsc"
+"build/bin/love.rsc" -   "!:\resource\apps\love.rsc"
+"build/bin/love_icon.mif" -   "!:\resource\apps\love_icon.mif"
+"platform/symbian/demo/conf.lua" -   "!:\data\Others\Love\conf.lua"
+"platform/symbian/demo/main.lua" -   "!:\data\Others\Love\main.lua"
+"platform/symbian/demo/test.wav" -   "!:\data\Others\Love\test.wav"
+"platform/symbian/demo/test.ogg" -   "!:\data\Others\Love\test.ogg"
+"platform/symbian/demo/test.flac" -  "!:\data\Others\Love\test.flac"
+"platform/symbian/demo/test.mp3" -   "!:\data\Others\Love\test.mp3"
+"platform/symbian/demo/test.mod" -   "!:\data\Others\Love\test.mod"
+"platform/symbian/demo/test.png" -   "!:\data\Others\Love\test.png"
+"platform/symbian/demo/test.jpg" -   "!:\data\Others\Love\test.jpg"
+"platform/symbian/demo/test.bmp" -   "!:\data\Others\Love\test.bmp"
+"platform/symbian/demo/test.tga" -   "!:\data\Others\Love\test.tga"
+"platform/symbian/demo/test.exr" -   "!:\data\Others\Love\test.exr"
+"platform/symbian/demo/test.ogv" -   "!:\data\Others\Love\test.ogv"
